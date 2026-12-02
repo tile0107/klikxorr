@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MD-chan ROG Edition — Idle Clicker & Ranking Devów</title>
+  <meta name="description" content="Idle Clicker z MD-chan ROG Edition — zdobywaj poziomy do Lv. 100, kupuj ulepszenia sprzętu ROG, wbijaj prestiż i pnij się w rankingu developerów!" />
+
+  <!-- Czcionki Google Fonts: Inter oraz JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            ghBg: '#0d1117',
+            ghSurface: '#161b22',
+            ghPanel: '#21262d',
+            ghBorder: '#30363d',
+            ghText: '#e6edf3',
+            ghMuted: '#8b949e',
+            ghAccent: '#58a6ff',
+            ghGreen: '#238636',
+            ghGreenHover: '#2ea043',
+            rogRed: '#ff003c',
+            rogPink: '#f472b6',
+          },
+          keyframes: {
+            floatSlow: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            },
+            popHeart: {
+              '0%': { opacity: '1', transform: 'translateY(0) scale(0.85)' },
+              '100%': { opacity: '0', transform: 'translateY(-58px) scale(1.35)' },
+            }
+          },
+          animation: {
+            floatSlow: 'floatSlow 3.6s ease-in-out infinite',
+            popHeart: 'popHeart 0.9s ease-out forwards',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Tone.js do lekkich efektów dźwiękowych syntezatora -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Własne style i animacje -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="bg-ghBg text-ghText font-sans antialiased min-h-screen flex flex-col selection:bg-rogRed/30 selection:text-white overflow-x-hidden">
+
+  <!-- =====================================================================
+       MODAL POWITALNY: WYMUSZENIE PODANIA NICKU NA START
+       ===================================================================== -->
+  <div
+    id="nick-onboarding-modal"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ghBg/95 backdrop-blur-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="onboarding-title"
+  >
+    <div class="w-full max-w-md rounded-2xl border border-rogRed/50 bg-ghSurface p-6 sm:p-7 shadow-2xl shadow-rogRed/15 space-y-5">
+      <div class="flex items-center gap-2.5">
+        <span class="px-2 py-0.5 rounded bg-rogRed/15 border border-rogRed/40 font-mono text-xs font-bold text-rogRed">
+          ROG OS
+        </span>
+        <span class="font-mono text-xs text-ghMuted">// autoryzacja użytkownika</span>
+      </div>
+
+      <div class="space-y-2">
+        <h2 id="onboarding-title" class="text-xl sm:text-2xl font-extrabold text-ghText">
+          Podaj swój nick, Senpai!
+        </h2>
+        <p class="text-xs sm:text-sm text-ghMuted leading-relaxed">
+          MD-chan musi wiedzieć, kogo ma pilnować przy biurku i kogo wpisać do rankingu developerów.
+        </p>
+      </div>
+
+      <form id="nick-onboarding-form" class="space-y-4">
+        <div>
+          <label for="onboarding-nick-input" class="block font-mono text-xs text-ghText mb-1.5">
+            Twój nick lub imię:
+          </label>
+          <input
+            id="onboarding-nick-input"
+            type="text"
+            maxlength="22"
+            autocomplete="off"
+            placeholder="np. Jakub, Piotrek, Michał..."
+            class="w-full px-4 py-3 rounded-xl bg-ghBg border border-ghBorder font-mono text-sm text-ghText placeholder:text-ghMuted/50 focus:outline-none focus:border-rogRed transition-colors"
+            required
+          />
+          <p id="onboarding-error" class="hidden mt-1.5 font-mono text-xs text-rose-400">
+            Hej! Wpisz chociaż 2 znaki, żebym wiedziała jak się do Ciebie zwracać!
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-rogRed to-pink-600 hover:opacity-95 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-rogRed/25 transition-all cursor-pointer"
+        >
+          Zaczynamy klikanie →
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       GÓRNY PASEK STEROWANIA (Aura Sync RGB + Dźwięki SFX + Reset zapisu)
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 border-b border-ghBorder bg-ghBg/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded bg-rogRed/15 border border-rogRed/40 font-mono text-xs font-bold text-rogRed shrink-0">
+          ROG
+        </span>
+        <span class="font-mono text-xs sm:text-sm font-bold text-ghText truncate">
+          MD-chan Idle Clicker
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Przełącznik Aura Sync RGB -->
+        <button
+          id="rgb-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-ghBorder bg-ghSurface hover:bg-ghPanel font-mono text-xs text-ghText transition-colors cursor-pointer"
+        >
+          <span id="rgb-dot" class="w-2 h-2 rounded-full bg-rogRed"></span>
+          <span>Aura RGB: <strong id="rgb-status-text" class="text-rogRed">ON</strong></span>
+        </button>
+
+        <!-- Przełącznik efektów dźwiękowych SFX -->
+        <button
+          id="sfx-toggle-btn"
+          type="button"
+          aria-pressed="true"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ghBorder bg-ghSurface hover:bg-ghPanel font-mono text-xs text-ghText transition-colors cursor-pointer"
+        >
+          <span id="sfx-icon" aria-hidden="true">🔊</span>
+          <span>SFX: <strong id="sfx-status-text" class="text-emerald-400">ON</strong></span>
+        </button>
+
+        <!-- Przycisk resetu zapisu lokalnego -->
+        <button
+          id="reset-save-btn"
+          type="button"
+          title="Wyczyść zapisany stan gry z przeglądarki"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ghBorder bg-ghSurface hover:border-rose-500/60 hover:text-rose-400 font-mono text-xs text-ghMuted transition-colors cursor-pointer"
+        >
+          <span>Reset zapisu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       GŁÓWNA ZAWARTOŚĆ STRONY (IDLE CLICKER)
+       ===================================================================== -->
+  <main id="top" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- GÓRNY PASEK STATYSTYK GRACZA (5 SEKCJI) -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div class="p-4 rounded-2xl border border-rogRed/40 bg-ghSurface shadow-lg">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-ghMuted">Punkty MD (Waluta)</p>
+        <p id="stat-md-points" class="font-mono text-2xl sm:text-3xl font-extrabold text-rogRed mt-1">0</p>
+        <p id="stat-click-power" class="font-mono text-xs text-ghMuted mt-1">+1 MD / klik</p>
+      </div>
+
+      <div class="p-4 rounded-2xl border border-ghBorder bg-ghSurface shadow-lg">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-ghMuted">Produkcja Pasywna</p>
+        <p id="stat-md-per-sec" class="font-mono text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">0 / s</p>
+        <p id="stat-global-mult" class="font-mono text-xs text-ghMuted mt-1">Mnożnik: x1.00</p>
+      </div>
+
+      <div class="p-4 rounded-2xl border border-ghBorder bg-ghSurface shadow-lg">
+        <div class="flex items-center justify-between gap-1">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-ghMuted">Poziom Dev</p>
+          <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-ghPanel border border-ghBorder text-ghMuted">
+            MAX 100
+          </span>
+        </div>
+        <p class="font-mono text-2xl sm:text-3xl font-extrabold text-ghText mt-1">
+          Lv. <span id="stat-level">1</span>
+        </p>
+        <p id="stat-title-short" class="font-mono text-xs text-rogPink truncate mt-1">Nieznajomy z Terminala</p>
+      </div>
+
+      <a
+        href="#leaderboard-section"
+        title="Przejdź do tabeli rankingu developerów"
+        class="p-4 rounded-2xl border border-ghAccent/40 hover:border-ghAccent bg-ghSurface shadow-lg transition-colors block"
+      >
+        <div class="flex items-center justify-between gap-1">
+          <p class="font-mono text-[11px] uppercase tracking-wider text-ghMuted">Miejsce w rankingu</p>
+          <span class="font-mono text-[10px] text-ghAccent">🏆</span>
+        </div>
+        <p class="font-mono text-2xl sm:text-3xl font-extrabold text-ghAccent mt-1">
+          <span id="stat-rank-pos">#16</span>
+          <span class="text-xs sm:text-sm font-normal text-ghMuted">/ <span id="stat-rank-total">16</span></span>
+        </p>
+        <p id="stat-rank-next" class="font-mono text-xs text-ghMuted truncate mt-1">Do #15: 60 MD</p>
+      </a>
+
+      <div class="col-span-2 sm:col-span-1 p-4 rounded-2xl border border-ghBorder bg-ghSurface shadow-lg flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <p class="font-mono text-[11px] uppercase tracking-wider text-ghMuted">Prestiż GitHub</p>
+            <span class="font-mono text-xs font-bold text-amber-400">⭐ <span id="stat-prestige-stars">0</span></span>
+          </div>
+          <p class="font-mono text-xs text-ghMuted mt-1">Bonus: <strong id="stat-prestige-bonus" class="text-amber-400">+0%</strong></p>
+        </div>
+        <button
+          id="prestige-btn"
+          type="button"
+          disabled
+          class="mt-2 w-full py-1.5 px-2.5 rounded-lg font-mono text-[11px] font-bold border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          title="Wymaga zdobycia wymaganej liczby MD w bieżącym podejściu"
+        >
+          Prestiż (od 10k MD)
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         GŁÓWNA ARENA GRY:
+         LEWA KOLUMNA (MD-chan + Trofea + Odznaka shields.io)
+         PRAWA KOLUMNA (Sklep Ulepszeń + Garderoba + Ranking Devów)
+         =================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEWA KOLUMNA (5 kolumn) -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- KARTA MD-CHAN + EXP + PRZYCISK -->
+        <div id="mascot-card" class="relative rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 flex flex-col items-center text-center shadow-2xl overflow-hidden">
+
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-rogRed/40 bg-rogRed/10 text-rogRed font-mono text-xs">
+              <span class="w-2 h-2 rounded-full bg-rogRed animate-pulse"></span>
+              <span>IDLE CLICKER</span>
+            </span>
+            <span id="combo-badge" class="font-mono text-xs text-ghMuted bg-ghPanel border border-ghBorder px-2.5 py-1 rounded-lg transition-colors">
+              Combo: x1.0
+            </span>
+          </div>
+
+          <!-- Dymek z wypowiedzią MD-chan -->
+          <div class="relative w-full rounded-xl bg-ghPanel border border-ghBorder px-4 py-3 mb-2 min-h-[70px] flex items-center justify-center shadow-inner">
+            <p id="mascot-speech" class="text-xs sm:text-sm font-medium text-ghText whitespace-pre-line leading-snug">
+              Klikaj i ulepszaj sprzęt ROG, Senpai!
+              Zobaczymy, kto wbije #1 w rankingu~ ✨
+            </p>
+            <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rotate-45 bg-ghPanel border-r border-b border-ghBorder"></span>
+          </div>
+
+          <!-- Losowy przycisk bonusowy (Golden PR Event) -->
+          <button
+            id="golden-event-btn"
+            type="button"
+            class="hidden absolute top-28 right-4 z-30 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-ghBg font-mono text-xs font-extrabold shadow-lg shadow-amber-500/40 animate-bounce cursor-pointer"
+          >
+            ⚡ GOLDEN PR! +BONUS
+          </button>
+
+          <!-- Warstwa animowanych cząsteczek -->
+          <div id="particles-layer" class="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl z-20"></div>
+
+          <!-- WEKTOROWY RYSUNEK MD-CHAN ROG EDITION -->
+          <div
+            id="mascot-svg-btn"
+            role="button"
+            tabindex="0"
+            aria-label="Kliknij MD-chan, aby zdobyć Punkty MD"
+            class="animate-floatSlow cursor-pointer select-none transition-transform duration-150 hover:scale-[1.02] active:scale-[0.97] my-1 z-10"
+          >
+            <svg viewBox="0 0 280 355" class="w-60 sm:w-64 h-auto drop-shadow-[0_14px_28px_rgba(255,0,60,0.22)]" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="hairGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#f9a8d4" />
+                  <stop offset="55%" stop-color="#f472b6" />
+                  <stop offset="100%" stop-color="#db2777" />
+                </linearGradient>
+                <linearGradient id="twintailGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ec4899" />
+                  <stop offset="100%" stop-color="#9d174d" />
+                </linearGradient>
+                <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ffe6cc" />
+                  <stop offset="100%" stop-color="#fbd2a9" />
+                </linearGradient>
+                <linearGradient id="skirtGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#21262d" />
+                  <stop offset="100%" stop-color="#11151c" />
+                </linearGradient>
+                <linearGradient id="wingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ff003c" stop-opacity="0.85" />
+                  <stop offset="100%" stop-color="#58a6ff" stop-opacity="0.35" />
+                </linearGradient>
+                <linearGradient id="astralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#facc15" />
+                  <stop offset="50%" stop-color="#ff003c" />
+                  <stop offset="100%" stop-color="#a855f7" />
+                </linearGradient>
+              </defs>
+
+              <!-- GADŻET: SKRZYDŁA MECHA-ROG AURA -->
+              <g id="gadget-rgb_wings" class="hidden">
+                <polygon points="95,168 20,126 10,162 78,195" fill="url(#wingGrad)" stroke="#ff003c" stroke-width="1.5" />
+                <polygon points="88,196 14,184 26,218 84,216" fill="url(#wingGrad)" stroke="#58a6ff" stroke-width="1.2" />
+                <polygon points="185,168 260,126 270,162 202,195" fill="url(#wingGrad)" stroke="#ff003c" stroke-width="1.5" />
+                <polygon points="192,196 266,184 254,218 196,216" fill="url(#wingGrad)" stroke="#58a6ff" stroke-width="1.2" />
+              </g>
+
+              <!-- GADŻET: ORBITA KRYSZTAŁÓW RGB -->
+              <g id="gadget-astral_crystals" class="hidden">
+                <polygon points="44,74 51,60 58,74 51,88" fill="#58a6ff" fill-opacity="0.85" stroke="#ffffff" stroke-width="1" />
+                <polygon points="222,74 229,60 236,74 229,88" fill="#ff003c" fill-opacity="0.85" stroke="#ffffff" stroke-width="1" />
+                <polygon points="34,132 40,120 46,132 40,144" fill="#a855f7" fill-opacity="0.85" stroke="#ffffff" stroke-width="1" />
+                <polygon points="234,132 240,120 246,132 240,144" fill="#facc15" fill-opacity="0.85" stroke="#ffffff" stroke-width="1" />
+              </g>
+
+              <!-- GADŻET: AUREOLA KODERA -->
+              <g id="gadget-cyber_halo" class="hidden">
+                <ellipse cx="140" cy="20" rx="36" ry="7" fill="none" stroke="#facc15" stroke-width="3" />
+                <ellipse cx="140" cy="20" rx="28" ry="4" fill="none" stroke="#fef08a" stroke-width="1.2" stroke-dasharray="6 4" />
+              </g>
+
+              <!-- 1. DŁUGIE KUCYKI -->
+              <path d="M 94 84 C 60 132, 46 218, 56 324 C 74 302, 86 226, 98 156 Z" fill="url(#twintailGrad)" />
+              <path d="M 186 84 C 220 132, 234 218, 224 324 C 206 302, 194 226, 182 156 Z" fill="url(#twintailGrad)" />
+              <ellipse cx="140" cy="92" rx="46" ry="50" fill="url(#hairGrad)" />
+
+              <circle cx="94" cy="80" r="7" fill="#ff003c" stroke="#14171d" stroke-width="2" />
+              <circle cx="186" cy="80" r="7" fill="#ff003c" stroke="#14171d" stroke-width="2" />
+
+              <!-- 2. PAŁĄK SŁUCHAWEK ASUS ROG -->
+              <path d="M 92 84 A 48 48 0 0 1 188 84" fill="none" stroke="#14171d" stroke-width="10" stroke-linecap="round" />
+              <path d="M 95 79 A 45 45 0 0 1 185 79" fill="none" stroke="#262c36" stroke-width="4.5" stroke-linecap="round" />
+              <path id="headband-led" d="M 101 71 A 41 41 0 0 1 179 71" fill="none" stroke="#ff003c" stroke-width="2.2" stroke-linecap="round" />
+
+              <!-- 3. SYLWETKA I ZAKOLANÓWKI -->
+              <path d="M 102 292 L 99 355 L 136 355 L 138 302 Z" fill="url(#skinGrad)" />
+              <path d="M 142 302 L 144 355 L 181 355 L 178 292 Z" fill="url(#skinGrad)" />
+              <path d="M 100 324 L 99 355 L 136 355 L 137 324 Z" fill="#161b22" />
+              <path d="M 143 324 L 144 355 L 181 355 L 180 324 Z" fill="#161b22" />
+              <line x1="100" y1="326" x2="137" y2="326" stroke="#ff003c" stroke-width="2.5" />
+              <line x1="143" y1="326" x2="180" y2="326" stroke="#ff003c" stroke-width="2.5" />
+
+              <path
+                d="M 131 124 L 131 146 Q 112 148 96 160 L 106 184 L 174 184 L 184 160 Q 168 148 149 146 L 149 124 Z"
+                fill="url(#skinGrad)"
+              />
+              <path d="M 131 128 Q 140 135 149 128 L 149 135 Q 140 140 131 135 Z" fill="#e5b082" />
+              <path d="M 114 156 Q 127 160 135 157" fill="none" stroke="#dfa574" stroke-width="1.4" stroke-linecap="round" />
+              <path d="M 166 156 Q 153 160 145 157" fill="none" stroke="#dfa574" stroke-width="1.4" stroke-linecap="round" />
+
+              <path
+                d="M 98 160 C 80 184, 78 212, 106 236 L 114 229 C 94 210, 94 190, 106 172 Z"
+                fill="url(#skinGrad)"
+                stroke="#eab88b"
+                stroke-width="1"
+              />
+              <path d="M 103 227 L 114 222 L 118 235 L 107 239 Z" fill="#161b22" stroke="#ff003c" stroke-width="1.2" />
+
+              <!-- WARIANTY UBRAŃ (8 STROJÓW) -->
+              <g id="outfit-rog_default">
+                <path d="M 115 232 C 98 246, 86 270, 84 298 Q 140 308 196 298 C 194 270, 182 246, 165 232 Z" fill="url(#skirtGrad)" stroke="#30363d" stroke-width="1.8" />
+                <path d="M 114 242 L 104 299 M 131 244 L 127 301 M 149 244 L 153 301 M 166 242 L 176 299" stroke="#0d1117" stroke-width="2" />
+                <path d="M 86 291 Q 140 301 194 291" fill="none" stroke="#ff003c" stroke-width="2" />
+                <path d="M 114 202 C 117 215, 117 224, 115 234 L 165 234 C 163 224, 163 215, 166 202 Z" fill="url(#skinGrad)" />
+                <path d="M 121 214 Q 124 222 121 230" fill="none" stroke="#eab88b" stroke-width="1.4" stroke-linecap="round" />
+                <path d="M 159 214 Q 156 222 159 230" fill="none" stroke="#eab88b" stroke-width="1.4" stroke-linecap="round" />
+                <ellipse cx="140" cy="224" rx="1.4" ry="2.2" fill="#dfa574" />
+                <path d="M 96 159 Q 114 152 124 162 Q 140 172 156 162 Q 166 152 184 159 L 178 196 Q 160 208 140 198 Q 120 208 102 196 Z" fill="#1c2128" stroke="#30363d" stroke-width="1.8" />
+                <path d="M 122 161 Q 140 179 158 161" fill="none" stroke="#ff003c" stroke-width="2" stroke-linecap="round" />
+                <path d="M 105 186 C 113 201, 132 201, 139 189" fill="none" stroke="#0d1117" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M 175 186 C 167 201, 148 201, 141 189" fill="none" stroke="#0d1117" stroke-width="2.4" stroke-linecap="round" />
+                <path d="M 112 175 Q 122 170 131 176" fill="none" stroke="#38414e" stroke-width="2" stroke-linecap="round" />
+                <path d="M 168 175 Q 158 170 149 176" fill="none" stroke="#38414e" stroke-width="2" stroke-linecap="round" />
+                <path d="M 103 197 Q 121 206 140 197 Q 159 206 177 197" fill="none" stroke="#ff003c" stroke-width="1.8" />
+              </g>
+
+              <g id="outfit-maid_rog" class="hidden">
+                <path d="M 113 224 C 94 242, 82 270, 80 302 Q 140 314 200 302 C 198 270, 186 242, 167 224 Z" fill="#14171d" stroke="#30363d" stroke-width="1.8" />
+                <path d="M 82 295 Q 140 308 198 295" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="8 4" />
+                <path d="M 118 228 L 106 296 Q 140 304 174 296 L 162 228 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+                <path d="M 116 228 Q 140 236 164 228" fill="none" stroke="#ff003c" stroke-width="3" />
+                <path d="M 96 159 Q 118 153 140 164 Q 162 153 184 159 L 174 226 L 106 226 Z" fill="#181c24" stroke="#30363d" stroke-width="1.8" />
+                <path d="M 121 159 L 140 182 L 159 159" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+                <polygon points="132,175 140,179 132,184" fill="#ff003c" />
+                <polygon points="148,175 140,179 148,184" fill="#ff003c" />
+                <path d="M 107 188 C 115 203, 132 203, 139 191" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M 173 188 C 165 203, 148 203, 141 191" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" />
+              </g>
+
+              <g id="outfit-hoodie_oversize" class="hidden">
+                <path d="M 104 268 L 98 298 L 137 298 L 140 282 L 143 298 L 182 298 L 176 268 Z" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+                <path d="M 90 156 Q 140 148 190 156 L 194 274 Q 140 284 86 274 Z" fill="#21262d" stroke="#30363d" stroke-width="2" />
+                <path d="M 88 268 Q 140 278 192 268" fill="none" stroke="#ff003c" stroke-width="3" />
+                <line x1="131" y1="162" x2="129" y2="194" stroke="#ff003c" stroke-width="2.2" stroke-linecap="round" />
+                <line x1="149" y1="162" x2="151" y2="194" stroke="#ff003c" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M 110 230 L 170 230 L 176 264 L 104 264 Z" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+                <text x="140" y="212" text-anchor="middle" fill="#58a6ff" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">&lt;/&gt;</text>
+              </g>
+
+              <g id="outfit-office_suit" class="hidden">
+                <path d="M 112 224 C 98 242, 92 272, 94 304 L 186 304 C 188 272, 182 242, 168 224 Z" fill="#1e293b" stroke="#334155" stroke-width="1.8" />
+                <path d="M 115 158 L 165 158 L 166 226 L 114 226 Z" fill="#f8fafc" />
+                <polygon points="137,164 143,164 145,204 140,212 135,204" fill="#ff003c" />
+                <path d="M 95 159 L 122 158 L 136 226 L 106 226 Z" fill="#0f172a" stroke="#334155" stroke-width="1.6" />
+                <path d="M 185 159 L 158 158 L 144 226 L 174 226 Z" fill="#0f172a" stroke="#334155" stroke-width="1.6" />
+                <rect x="152" y="192" width="14" height="19" rx="2" fill="#e2e8f0" stroke="#58a6ff" stroke-width="1.2" />
+              </g>
+
+              <g id="outfit-bunny_cyber" class="hidden">
+                <path d="M 103 162 Q 140 176 177 162 L 170 218 C 186 238, 192 264, 182 292 Q 140 306 98 292 C 88 264, 94 238, 110 218 Z" fill="#11131a" stroke="#ff003c" stroke-width="2" />
+                <path d="M 114 176 C 122 208, 122 232, 110 282" fill="none" stroke="#ff003c" stroke-width="1.8" />
+                <path d="M 166 176 C 158 208, 158 232, 170 282" fill="none" stroke="#ff003c" stroke-width="1.8" />
+                <path d="M 107 188 C 115 203, 132 203, 139 191" fill="none" stroke="#ff003c" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M 173 188 C 165 203, 148 203, 141 191" fill="none" stroke="#ff003c" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M 129 144 Q 140 151 151 144" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+                <polygon points="133,145 140,148 133,152" fill="#ff003c" />
+                <polygon points="147,145 140,148 147,152" fill="#ff003c" />
+              </g>
+
+              <g id="outfit-sakura_kimono" class="hidden">
+                <path d="M 108 222 L 94 304 Q 140 314 186 304 L 172 222 Z" fill="#831843" stroke="#f472b6" stroke-width="1.8" />
+                <path d="M 96 159 L 184 159 L 174 224 L 106 224 Z" fill="#9d174d" stroke="#f472b6" stroke-width="1.8" />
+                <path d="M 118 158 L 152 204 L 138 204 L 162 158" fill="none" stroke="#fbcfe8" stroke-width="4.5" stroke-linejoin="round" />
+                <rect x="106" y="212" width="68" height="22" rx="3" fill="#14171d" stroke="#ff003c" stroke-width="1.8" />
+                <line x1="108" y1="223" x2="172" y2="223" stroke="#f472b6" stroke-width="2.5" />
+                <circle cx="122" cy="262" r="4" fill="#fbcfe8" opacity="0.75" />
+                <circle cx="158" cy="278" r="5" fill="#fbcfe8" opacity="0.75" />
+              </g>
+
+              <g id="outfit-netrunner_suit" class="hidden">
+                <path d="M 102 158 Q 140 166 178 158 L 170 220 C 184 244, 188 274, 180 304 L 143 304 L 140 282 L 137 304 L 100 304 C 92 274, 96 244, 110 220 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+                <path d="M 116 164 L 126 222 L 114 296" fill="none" stroke="#38bdf8" stroke-width="1.8" />
+                <path d="M 164 164 L 154 222 L 166 296" fill="none" stroke="#38bdf8" stroke-width="1.8" />
+                <polygon points="140,174 150,184 140,194 130,184" fill="#0d1117" stroke="#ff003c" stroke-width="1.8" />
+                <circle cx="140" cy="184" r="3.5" fill="#38bdf8" />
+              </g>
+
+              <g id="outfit-valkyrie_armor" class="hidden">
+                <path d="M 110 226 L 90 302 Q 140 314 190 302 L 170 226 Z" fill="#18181b" stroke="#facc15" stroke-width="2" />
+                <path d="M 118 232 L 112 302 M 162 232 L 168 302" stroke="#ff003c" stroke-width="2.5" />
+                <path d="M 94 158 L 186 158 L 174 226 L 106 226 Z" fill="#27272a" stroke="#facc15" stroke-width="2" />
+                <path d="M 106 172 Q 140 192 174 172 L 166 212 Q 140 224 114 212 Z" fill="url(#astralGrad)" fill-opacity="0.28" stroke="#facc15" stroke-width="1.6" />
+                <polygon points="140,180 148,192 140,204 132,192" fill="#facc15" />
+              </g>
+
+              <!-- 4. TWARZ -->
+              <path
+                d="M 106 80 C 106 54, 174 54, 174 80 C 174 107, 160 127, 140 132 C 120 127, 106 107, 106 80 Z"
+                fill="url(#skinGrad)"
+                stroke="#eab88b"
+                stroke-width="1.5"
+              />
+
+              <!-- 5. OCZY -->
+              <g id="eyes-normal">
+                <ellipse cx="123" cy="95" rx="9.5" ry="10.5" fill="#ffffff" stroke="#d0d7de" stroke-width="0.8" />
+                <ellipse cx="123" cy="96" rx="7" ry="8.5" fill="#1f6feb" />
+                <ellipse cx="123" cy="99" rx="5.5" ry="4.5" fill="#58a6ff" />
+                <circle cx="123" cy="94.5" r="3.8" fill="#0d1117" />
+                <circle cx="120" cy="90.5" r="2.1" fill="#ffffff" />
+                <circle cx="126" cy="98" r="1.2" fill="#ffffff" />
+                <path d="M 111 91 Q 123 81 134 91" fill="none" stroke="#1f2328" stroke-width="2.6" stroke-linecap="round" />
+
+                <ellipse cx="157" cy="95" rx="9.5" ry="10.5" fill="#ffffff" stroke="#d0d7de" stroke-width="0.8" />
+                <ellipse cx="157" cy="96" rx="7" ry="8.5" fill="#1f6feb" />
+                <ellipse cx="157" cy="99" rx="5.5" ry="4.5" fill="#58a6ff" />
+                <circle cx="157" cy="94.5" r="3.8" fill="#0d1117" />
+                <circle cx="154" cy="90.5" r="2.1" fill="#ffffff" />
+                <circle cx="160" cy="98" r="1.2" fill="#ffffff" />
+                <path d="M 146 91 Q 157 81 169 91" fill="none" stroke="#1f2328" stroke-width="2.6" stroke-linecap="round" />
+              </g>
+
+              <g id="eyes-happy" class="hidden">
+                <path d="M 113 97 Q 123 85 133 97" fill="none" stroke="#1f2328" stroke-width="2.8" stroke-linecap="round" />
+                <path d="M 147 97 Q 157 85 167 97" fill="none" stroke="#1f2328" stroke-width="2.8" stroke-linecap="round" />
+              </g>
+
+              <g id="eyes-wink" class="hidden">
+                <ellipse cx="123" cy="95" rx="9.5" ry="10.5" fill="#ffffff" stroke="#d0d7de" stroke-width="0.8" />
+                <ellipse cx="123" cy="96" rx="7" ry="8.5" fill="#1f6feb" />
+                <circle cx="123" cy="94.5" r="3.8" fill="#0d1117" />
+                <circle cx="120" cy="90.5" r="2.1" fill="#ffffff" />
+                <path d="M 111 91 Q 123 81 134 91" fill="none" stroke="#1f2328" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M 147 95 L 166 90 M 147 95 L 166 100" fill="none" stroke="#1f2328" stroke-width="2.6" stroke-linecap="round" />
+              </g>
+
+              <path d="M 139 104 L 141 107" stroke="#d99b6c" stroke-width="1.4" stroke-linecap="round" />
+              <ellipse cx="113" cy="108" rx="6" ry="3" fill="#fda4af" opacity="0.85" />
+              <ellipse cx="167" cy="108" rx="6" ry="3" fill="#fda4af" opacity="0.85" />
+
+              <!-- 6. USTA -->
+              <g id="mouth-idle">
+                <path d="M 134 116 Q 140 121 146 116" fill="none" stroke="#9a5b5b" stroke-width="1.8" stroke-linecap="round" />
+              </g>
+              <g id="mouth-happy" class="hidden">
+                <path d="M 132 114 Q 140 126 148 114 Z" fill="#f472b6" stroke="#9a5b5b" stroke-width="1.4" stroke-linejoin="round" />
+              </g>
+              <g id="mouth-tease" class="hidden">
+                <path d="M 132 116 Q 136 121 140 116 Q 144 121 148 116" fill="none" stroke="#9a5b5b" stroke-width="1.9" stroke-linecap="round" />
+              </g>
+
+              <!-- GADŻET: OKULARY BLUE-LIGHT -->
+              <g id="gadget-gamer_glasses" class="hidden">
+                <rect x="110" y="86" width="24" height="17" rx="4" fill="#38bdf8" fill-opacity="0.16" stroke="#e2e8f0" stroke-width="1.8" />
+                <rect x="146" y="86" width="24" height="17" rx="4" fill="#38bdf8" fill-opacity="0.16" stroke="#e2e8f0" stroke-width="1.8" />
+                <line x1="134" y1="93" x2="146" y2="93" stroke="#e2e8f0" stroke-width="1.8" />
+                <line x1="114" y1="90" x2="120" y2="99" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" />
+                <line x1="150" y1="90" x2="156" y2="99" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" />
+              </g>
+
+              <!-- GADŻET: WIZJER TAKTYCZNY HUD -->
+              <g id="gadget-tactical_visor" class="hidden">
+                <path d="M 107 87 L 173 87 L 169 102 L 145 102 L 140 97 L 135 102 L 111 102 Z" fill="#ff003c" fill-opacity="0.24" stroke="#ff003c" stroke-width="1.8" />
+                <line x1="113" y1="94" x2="132" y2="94" stroke="#facc15" stroke-width="1.2" stroke-dasharray="3 2" />
+                <circle cx="163" cy="94" r="3" fill="none" stroke="#58a6ff" stroke-width="1.2" />
+              </g>
+
+              <!-- 7. GRZYWKA -->
+              <polygon
+                points="100,82 104,48 140,36 176,48 180,82 166,89 159,69 149,91 140,66 130,91 121,69 112,89"
+                fill="url(#hairGrad)"
+              />
+              <path d="M 98 72 L 109 72 L 111 162 L 99 148 Z" fill="url(#hairGrad)" />
+              <path d="M 171 72 L 182 72 L 181 148 L 169 162 Z" fill="url(#hairGrad)" />
+              <path d="M 114 60 Q 124 52 134 59" fill="none" stroke="#fbcfe8" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M 146 59 Q 156 52 166 60" fill="none" stroke="#fbcfe8" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M 140 38 Q 143 19 157 16" fill="none" stroke="#f472b6" stroke-width="3.5" stroke-linecap="round" />
+
+              <!-- GADŻET: KOCIE USZKA RGB -->
+              <g id="gadget-cat_ears" class="hidden">
+                <polygon points="102,52 108,24 126,44" fill="#14171d" stroke="#262c36" stroke-width="1.8" />
+                <polygon points="107,48 110,31 121,44" fill="#ff003c" />
+                <polygon points="178,52 172,24 154,44" fill="#14171d" stroke="#262c36" stroke-width="1.8" />
+                <polygon points="173,48 170,31 159,44" fill="#ff003c" />
+              </g>
+
+              <!-- 8. NAUSZNIKI SŁUCHAWEK ASUS ROG -->
+              <polygon points="88,88 99,81 105,86 105,118 98,123 88,114" fill="#14171d" stroke="#262c36" stroke-width="1.8" />
+              <polyline id="earcup-led-l" points="92,91 97,87 97,117 92,112" fill="none" stroke="#ff003c" stroke-width="2" stroke-linejoin="round" />
+
+              <polygon points="192,88 181,81 175,86 175,118 182,123 192,114" fill="#14171d" stroke="#262c36" stroke-width="1.8" />
+              <polyline id="earcup-led-r" points="188,91 183,87 183,117 188,112" fill="none" stroke="#ff003c" stroke-width="2" stroke-linejoin="round" />
+
+              <path d="M 95 118 Q 106 128 122 128" fill="none" stroke="#262c36" stroke-width="2.5" stroke-linecap="round" />
+              <ellipse cx="123" cy="128" rx="4" ry="2.6" fill="#14171d" stroke="#ff003c" stroke-width="1.4" />
+
+              <!-- 9. LAPTOP ASUS ROG -->
+              <g transform="translate(154, 198) rotate(-8)">
+                <rect x="0" y="0" width="94" height="62" rx="5" fill="#14171d" stroke="#262c36" stroke-width="2" />
+                <line x1="6" y1="60" x2="82" y2="2" stroke="#262c36" stroke-width="3.5" />
+                <line x1="6" y1="60" x2="82" y2="2" stroke="#ff003c" stroke-width="1.4" />
+                <polygon id="rog-eye-logo" points="35,31 54,21 60,26 48,36 40,34" fill="#ff003c" stroke="#ff4d79" stroke-width="0.9" />
+                <polygon points="44,29 52,25 49,32" fill="#14171d" />
+                <text x="64" y="53" fill="#ff003c" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">ROG</text>
+                <rect id="rgb-bar-1" x="2" y="61" width="30" height="3.5" fill="#ff003c" />
+                <rect id="rgb-bar-2" x="32" y="61" width="30" height="3.5" fill="#a855f7" />
+                <rect id="rgb-bar-3" x="62" y="61" width="30" height="3.5" fill="#06b6d4" />
+              </g>
+
+              <path d="M 182 162 C 198 184, 198 206, 184 222 L 176 216 C 186 202, 186 186, 174 170 Z" fill="url(#skinGrad)" />
+              <rect x="174" y="213" width="14" height="10" rx="3" fill="#161b22" stroke="#ff003c" stroke-width="1.2" />
+
+              <!-- GADŻET: KUBEK KORPO KAWA 404 -->
+              <g id="gadget-coffee_mug" class="hidden" transform="translate(56, 206)">
+                <path d="M 10 -4 Q 7 -11 11 -17" fill="none" stroke="#e2e8f0" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M 18 -3 Q 21 -10 17 -16" fill="none" stroke="#e2e8f0" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M 6 6 C -2 6, -2 22, 6 22" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
+                <rect x="5" y="2" width="22" height="25" rx="3" fill="#f8fafc" stroke="#30363d" stroke-width="1.5" />
+                <rect x="5" y="10" width="22" height="9" fill="#ff003c" />
+                <text x="16" y="17" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="6.5" font-weight="700">404</text>
+              </g>
+
+              <!-- GADŻET: MINI-DRON BIT-CHAN AI -->
+              <g id="gadget-mini_drone" class="hidden" transform="translate(216, 128)">
+                <line x1="6" y1="6" x2="34" y2="6" stroke="#58a6ff" stroke-width="2" stroke-linecap="round" />
+                <line x1="20" y1="6" x2="20" y2="12" stroke="#94a3b8" stroke-width="2" />
+                <rect x="8" y="11" width="24" height="16" rx="5" fill="#14171d" stroke="#ff003c" stroke-width="1.6" />
+                <circle cx="15" cy="19" r="2.2" fill="#58a6ff" />
+                <circle cx="25" cy="19" r="2.2" fill="#58a6ff" />
+                <path d="M 17 23 Q 20 25 23 23" fill="none" stroke="#f472b6" stroke-width="1.4" stroke-linecap="round" />
+              </g>
+
+              <g id="fx-happy" class="hidden">
+                <text x="54" y="48" fill="#facc15" font-size="16" font-weight="bold">✦</text>
+                <text x="212" y="54" fill="#ff003c" font-size="15" font-weight="bold">✦</text>
+                <text x="66" y="185" fill="#f472b6" font-size="14" font-weight="bold">♥</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Pasek doświadczenia (EXP) i rangi -->
+          <div class="w-full mt-1 p-3.5 rounded-xl border border-ghBorder bg-ghBg/80 text-left space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs font-mono">
+              <span id="rank-name" class="font-bold text-rogPink truncate">Nieznajomy z Terminala</span>
+              <span id="exp-text" class="text-ghMuted shrink-0">0 / 25 EXP</span>
+            </div>
+
+            <div class="w-full h-2.5 rounded-full bg-ghPanel overflow-hidden border border-ghBorder">
+              <div
+                id="exp-bar"
+                class="h-full bg-gradient-to-r from-rogRed via-pink-500 to-ghAccent transition-all duration-150"
+                style="width: 0%"
+              ></div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] font-mono text-ghMuted">
+              <span>Łącznie: <strong id="total-md-text" class="text-ghText">0</strong> MD</span>
+              <span>Kliknięcia: <strong id="total-clicks-text" class="text-ghText">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Główny przycisk klikania -->
+          <button
+            id="headpat-btn"
+            type="button"
+            class="mt-3.5 w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-base font-bold bg-gradient-to-r from-rogRed to-pink-600 hover:opacity-95 active:scale-[0.98] text-white shadow-lg shadow-rogRed/25 transition-all cursor-pointer"
+          >
+            <span>Pogłaszcz MD-chan</span>
+            <span id="btn-click-gain" class="font-mono text-xs bg-black/25 px-2 py-0.5 rounded-md">+1 MD</span>
+          </button>
+        </div>
+
+        <!-- SEKCJA TROFEA (OSIĄGNIĘCIA) BEZPOŚREDNIO POD MD-CHAN -->
+        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
+          <div class="flex items-center justify-between border-b border-ghBorder pb-3 mb-3.5">
+            <div>
+              <p class="font-mono text-xs text-amber-400 uppercase tracking-wider">// Trofea</p>
+              <h2 class="text-lg font-bold text-ghText">Osiągnięcia (<span id="achievements-count">0/16</span>)</h2>
+            </div>
+          </div>
+          <div id="achievements-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </section>
+
+        <!-- GENERATOR ODZNAKI NA GITHUBA (SHIELDS.IO) -->
+        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl space-y-3.5">
+          <div>
+            <p class="font-mono text-xs text-ghAccent uppercase tracking-wider">// Pochwal się kolegom</p>
+            <h2 class="text-lg font-bold text-ghText">Odznaka z Twoim Wynikiem (shields.io)</h2>
+            <p class="text-xs text-ghMuted mt-0.5">
+              Odznaka automatycznie pobiera Twój nick, poziom i pozycję w rankingu!
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-ghBg border border-ghBorder space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] uppercase text-ghMuted">Podgląd odznaki:</span>
+              <select
+                id="badge-color"
+                aria-label="Kolor odznaki"
+                class="px-2.5 py-1 rounded-lg bg-ghSurface border border-ghBorder font-mono text-xs text-ghText focus:outline-none focus:border-rogRed cursor-pointer"
+              >
+                <option value="ff003c">ROG Crimson</option>
+                <option value="f472b6">MD-chan Pink</option>
+                <option value="58a6ff">GitHub Blue</option>
+                <option value="238636">GitHub Green</option>
+              </select>
+            </div>
+
+            <div class="min-h-[32px] flex items-center">
+              <img
+                id="badge-preview-img"
+                src="https://img.shields.io/badge/MD--chan%20%7C%20Jakub-Lv.%201%20%7C%20Top%20%2316-ff003c?style=for-the-badge&logo=asus&logoColor=white"
+                alt="Podgląd odznaki MD-chan Idle Clicker"
+                class="h-7 rounded-md"
+                onerror="this.onerror=null; this.src='https://placehold.co/260x28/ff003c/ffffff?text=MD-chan+Idle+Badge';"
+              />
+            </div>
+
+            <pre id="badge-markdown-code" class="p-2.5 rounded-lg bg-ghSurface border border-ghBorder font-mono text-[11px] text-ghAccent overflow-x-auto whitespace-pre-wrap break-all"></pre>
+
+            <button
+              id="copy-badge-btn"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-ghGreen hover:bg-ghGreenHover text-white font-mono text-xs font-bold transition-colors cursor-pointer"
+            >
+              Kopiuj kod odznaki do README.md
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- PRAWA KOLUMNA (7 kolumn) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- SKLEP ULEPSZEŃ -->
+        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ghBorder pb-3.5 mb-4">
+            <div>
+              <p class="font-mono text-xs text-rogRed uppercase tracking-wider">// Sklep Ekwipunku &amp; Skryptów</p>
+              <h2 class="text-lg sm:text-xl font-bold text-ghText">Ulepszenia MD-chan (12 poziomów technologii)</h2>
+            </div>
+            <span class="font-mono text-xs text-ghMuted">
+              Kupuj ulepszenia, aby zwiększyć MD/klik i MD/s
+            </span>
+          </div>
+
+          <div id="upgrades-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- GARDEROBA I GADŻETY -->
+        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ghBorder pb-3.5">
+            <div>
+              <p class="font-mono text-xs text-rogPink uppercase tracking-wider">// Garderoba &amp; Akcesoria ROG</p>
+              <h2 class="text-lg sm:text-xl font-bold text-ghText">Ubrania i Gadżety MD-chan</h2>
+            </div>
+            <span id="wardrobe-bonus-badge" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-rogPink/10 border border-rogPink/40 text-rogPink">
+              Bonus stylu: +0%
+            </span>
+          </div>
+
+          <div>
+            <h3 class="font-mono text-xs uppercase tracking-wider text-ghMuted mb-2.5">
+              👗 Stroje (wybierz 1 aktywny)
+            </h3>
+            <div id="outfits-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <div>
+            <h3 class="font-mono text-xs uppercase tracking-wider text-ghMuted mb-2.5">
+              🎧 Gadżety &amp; Dodatki (możesz łączyć wszystkie!)
+            </h3>
+            <div id="gadgets-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </section>
+
+        <!-- RANKING DEVELOPERÓW -->
+        <section id="leaderboard-section" class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ghBorder pb-4 mb-4">
+            <div>
+              <p class="font-mono text-xs text-ghAccent uppercase tracking-wider">// Tablica Wyników</p>
+              <h2 class="text-lg sm:text-xl font-bold text-ghText">Ranking GitHub Devów</h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="player-nick-input" class="font-mono text-xs text-ghMuted shrink-0">Twój nick:</label>
+              <input
+                id="player-nick-input"
+                type="text"
+                value="Jakub"
+                maxlength="22"
+                placeholder="Twój nick..."
+                class="w-36 sm:w-44 px-3 py-1.5 rounded-lg bg-ghBg border border-ghBorder font-mono text-xs text-ghText focus:outline-none focus:border-rogRed"
+              />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse font-mono text-xs">
+              <thead>
+                <tr class="border-b border-ghBorder text-ghMuted text-[11px] uppercase">
+                  <th class="py-2 pr-2">#</th>
+                  <th class="py-2 px-2">Developer</th>
+                  <th class="py-2 px-2 text-right">Poziom</th>
+                  <th class="py-2 pl-2 text-right">Wynik MD</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-body" class="divide-y divide-ghBorder/60"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- STOPKA -->
+  <footer class="border-t border-ghBorder py-5 text-center text-xs text-ghMuted font-mono">
+    MD-chan ROG Edition Idle Clicker • Auto-zapis lokalny aktywny • Hostowane na GitHub Pages
+  </footer>
+
+  <!-- POWIADOMIENIE TOAST -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl border border-ghGreen bg-ghSurface text-ghText shadow-2xl font-mono text-xs opacity-0 translate-y-3 pointer-events-none transition-all duration-250"
+  >
+    <span class="w-2 h-2 rounded-full bg-ghGreenHover"></span>
+    <span id="toast-msg">Skopiowano do schowka!</span>
+  </div>
+
+  <!-- Zewnętrzne moduły JS -->
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

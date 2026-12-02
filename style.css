@@ -1,0 +1,46 @@
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes popHeart {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-58px) scale(1.35);
+  }
+}
+
+.animate-floatSlow {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+.animate-popHeart {
+  animation: popHeart 0.9s ease-out forwards;
+}
+
+/* Subtelny pasek przewijania dopasowany do GitHub Dark */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d1117;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #30363d;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #484f58;
+}
