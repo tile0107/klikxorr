@@ -239,16 +239,16 @@
 
     <!-- ===================================================================
          GŁÓWNA ARENA GRY:
-         LEWA KOLUMNA (MD-chan + Trofea + Odznaka shields.io)
-         PRAWA KOLUMNA (Sklep Ulepszeń + Garderoba + Ranking Devów)
+         NA MOBILE: 1. MD-chan -> 2. Sklep Ulepszeń -> 3. Garderoba -> 4. Ranking -> 5. Trofea -> 6. Odznaka
+         NA DESKTOP (lg+): LEWA KOLUMNA (MD-chan + Trofea + Odznaka), PRAWA KOLUMNA (Ulepszenia + Garderoba + Ranking)
          =================================================================== -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- LEWA KOLUMNA (5 kolumn) -->
-      <div class="lg:col-span-5 space-y-6">
+      <!-- LEWA KOLUMNA NA DESKTOP (contents na mobile pozwala sterować kolejnością kart) -->
+      <div class="contents lg:block lg:col-span-5 lg:space-y-6">
 
-        <!-- KARTA MD-CHAN + EXP + PRZYCISK -->
-        <div id="mascot-card" class="relative rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 flex flex-col items-center text-center shadow-2xl overflow-hidden">
+        <!-- 1. KARTA MD-CHAN + EXP + PRZYCISK -->
+        <div id="mascot-card" class="order-1 lg:order-none relative rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 flex flex-col items-center text-center shadow-2xl overflow-hidden">
 
           <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
             <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-rogRed/40 bg-rogRed/10 text-rogRed font-mono text-xs">
@@ -642,8 +642,8 @@
           </button>
         </div>
 
-        <!-- SEKCJA TROFEA (OSIĄGNIĘCIA) BEZPOŚREDNIO POD MD-CHAN -->
-        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
+        <!-- 5. SEKCJA TROFEA (OSIĄGNIĘCIA) -->
+        <section class="order-5 lg:order-none rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
           <div class="flex items-center justify-between border-b border-ghBorder pb-3 mb-3.5">
             <div>
               <p class="font-mono text-xs text-amber-400 uppercase tracking-wider">// Trofea</p>
@@ -653,8 +653,8 @@
           <div id="achievements-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </section>
 
-        <!-- GENERATOR ODZNAKI NA GITHUBA (SHIELDS.IO) -->
-        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl space-y-3.5">
+        <!-- 6. GENERATOR ODZNAKI NA GITHUBA (SHIELDS.IO) -->
+        <section class="order-6 lg:order-none rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl space-y-3.5">
           <div>
             <p class="font-mono text-xs text-ghAccent uppercase tracking-wider">// Pochwal się kolegom</p>
             <h2 class="text-lg font-bold text-ghText">Odznaka z Twoim Wynikiem (shields.io)</h2>
@@ -702,11 +702,11 @@
 
       </div>
 
-      <!-- PRAWA KOLUMNA (7 kolumn) -->
-      <div class="lg:col-span-7 space-y-6">
+      <!-- PRAWA KOLUMNA NA DESKTOP (contents na mobile umieszcza Ulepszenia od razu pod MD-chan) -->
+      <div class="contents lg:block lg:col-span-7 lg:space-y-6">
 
-        <!-- SKLEP ULEPSZEŃ -->
-        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
+        <!-- 2. SKLEP ULEPSZEŃ (OD RAZU POD MD-CHAN NA MOBILE) -->
+        <section class="order-2 lg:order-none rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ghBorder pb-3.5 mb-4">
             <div>
               <p class="font-mono text-xs text-rogRed uppercase tracking-wider">// Sklep Ekwipunku &amp; Skryptów</p>
@@ -720,8 +720,8 @@
           <div id="upgrades-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </section>
 
-        <!-- GARDEROBA I GADŻETY -->
-        <section class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl space-y-5">
+        <!-- 3. GARDEROBA I GADŻETY -->
+        <section class="order-3 lg:order-none rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ghBorder pb-3.5">
             <div>
               <p class="font-mono text-xs text-rogPink uppercase tracking-wider">// Garderoba &amp; Akcesoria ROG</p>
@@ -747,8 +747,8 @@
           </div>
         </section>
 
-        <!-- RANKING DEVELOPERÓW -->
-        <section id="leaderboard-section" class="rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
+        <!-- 4. RANKING DEVELOPERÓW -->
+        <section id="leaderboard-section" class="order-4 lg:order-none rounded-2xl border border-ghBorder bg-ghSurface p-5 sm:p-6 shadow-xl">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ghBorder pb-4 mb-4">
             <div>
               <p class="font-mono text-xs text-ghAccent uppercase tracking-wider">// Tablica Wyników</p>
@@ -809,3 +809,4 @@
   <script src="game.js"></script>
 </body>
 </html>
+
