@@ -131,6 +131,27 @@
         <span class="font-mono text-xs sm:text-sm font-bold text-ghText truncate">
           MD-chan Idle Clicker
         </span>
+
+        <!-- Subtelna nawigacja autora (widoczna na desktopie, bez ścisku na mobile) -->
+        <nav aria-label="Linki autora" class="hidden md:flex items-center gap-1.5 ml-1 pl-3 border-l border-ghBorder font-mono text-xs shrink-0">
+          <a
+            href="https://tile0107.github.io/portfolio/index.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-2 py-1 rounded-md text-ghMuted hover:text-ghAccent hover:bg-ghSurface transition-colors"
+          >
+            Portfolio
+          </a>
+          <span class="text-ghBorder">/</span>
+          <a
+            href="https://tile0107.github.io/portfolio/linkownia.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-2 py-1 rounded-md text-ghMuted hover:text-rogPink hover:bg-ghSurface transition-colors"
+          >
+            Linkownia
+          </a>
+        </nav>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
@@ -788,9 +809,34 @@
 
   </main>
 
-  <!-- STOPKA -->
-  <footer class="border-t border-ghBorder py-5 text-center text-xs text-ghMuted font-mono">
-    MD-chan ROG Edition Idle Clicker • Auto-zapis lokalny aktywny • Hostowane na GitHub Pages
+  <!-- STOPKA Z LINKAMI DO PORTFOLIO I LINKOWNI -->
+  <footer class="border-t border-ghBorder py-6 px-4 text-xs text-ghMuted font-mono">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="text-center sm:text-left">
+        MD-chan ROG Edition Idle Clicker • Auto-zapis lokalny aktywny • Hostowane na GitHub Pages
+      </p>
+
+      <nav aria-label="Linki zewnętrzne" class="flex items-center gap-2 shrink-0">
+        <a
+          href="https://tile0107.github.io/portfolio/index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ghBorder bg-ghSurface hover:border-ghAccent hover:text-ghAccent text-ghText transition-colors"
+        >
+          <span aria-hidden="true">💼</span>
+          <span>Portfolio</span>
+        </a>
+        <a
+          href="https://tile0107.github.io/portfolio/linkownia.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ghBorder bg-ghSurface hover:border-rogPink hover:text-rogPink text-ghText transition-colors"
+        >
+          <span aria-hidden="true">🔗</span>
+          <span>Linkownia</span>
+        </a>
+      </nav>
+    </div>
   </footer>
 
   <!-- POWIADOMIENIE TOAST -->
@@ -809,4 +855,3 @@
   <script src="game.js"></script>
 </body>
 </html>
-
